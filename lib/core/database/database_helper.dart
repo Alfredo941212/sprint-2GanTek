@@ -17,7 +17,7 @@ class DatabaseHelper {
 
   // Versión 8:
   // Inicio de migración de GanTek hacia producción lechera.
-  static const int databaseVersion = 14;
+  static const int databaseVersion = 15;
 
   // =========================================================
   // TABLAS
@@ -42,10 +42,10 @@ class DatabaseHelper {
   // Nueva tabla para producción lechera.
   static const String milkingRecordsTable = 'milking_records';
 // Nueva estructura de ordeña por grupos.
-static const String milkingGroupsTable = 'milking_groups';
-static const String milkingGroupCattleTable = 'milking_group_cattle';
-static const String milkingSessionsTable = 'milking_sessions';
-static const String milkingSessionCattleTable = 'milking_session_cattle';
+  static const String milkingGroupsTable = 'milking_groups';
+  static const String milkingGroupCattleTable = 'milking_group_cattle';
+  static const String milkingSessionsTable = 'milking_sessions';
+  static const String milkingSessionCattleTable = 'milking_session_cattle';
   // =========================================================
   // OBTENER BASE DE DATOS
   // =========================================================
@@ -148,6 +148,8 @@ static const String milkingSessionCattleTable = 'milking_session_cattle';
         password_hash TEXT NOT NULL,
 
         role TEXT NOT NULL DEFAULT 'ganadero',
+
+        avatar TEXT NOT NULL DEFAULT '',
 
         created_at TEXT NOT NULL
       )
@@ -508,7 +510,6 @@ static const String milkingSessionCattleTable = 'milking_session_cattle';
     ''');
   }
 
-
   Future<void> _createMilkingGroupCattleTable(
     DatabaseExecutor database,
   ) async {
@@ -608,8 +609,8 @@ static const String milkingSessionCattleTable = 'milking_session_cattle';
 
   Future<void> _createMilkingSessionCattleTable(
     DatabaseExecutor database,
-    ) async {
-      await database.execute('''
+  ) async {
+    await database.execute('''
         CREATE TABLE IF NOT EXISTS $milkingSessionCattleTable (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
 
@@ -631,6 +632,7 @@ static const String milkingSessionCattleTable = 'milking_session_cattle';
         )
     ''');
   }
+
   // =========================================================
   // MIGRACIÓN
   // =========================================================
@@ -812,6 +814,19 @@ static const String milkingSessionCattleTable = 'milking_session_cattle';
             table: lotsTable,
             column: 'farm_id',
             definition: 'INTEGER',
+          );
+        }
+
+        // =====================================================
+// VERSIÓN 15 - AGREGAR AVATAR A USUARIOS
+// =====================================================
+
+        if (oldVersion < 15) {
+          await _addColumnIfMissing(
+            database: transaction,
+            table: usersTable,
+            column: 'avatar',
+            definition: "TEXT NOT NULL DEFAULT ''",
           );
         }
         // =====================================================
@@ -1044,7 +1059,6 @@ static const String milkingSessionCattleTable = 'milking_session_cattle';
 
           await _createMilkingSessionCattleTable(transaction);
         }
-
       },
     );
   }

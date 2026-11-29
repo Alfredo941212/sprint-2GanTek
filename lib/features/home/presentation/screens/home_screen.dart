@@ -1055,7 +1055,7 @@ class _HomeScreenState extends State<HomeScreen> {
           height: 10,
         ),
 
-        _ModuleTile(
+        /*   _ModuleTile(
           icon: const Icon(
             Icons.event_note_outlined,
           ),
@@ -1112,7 +1112,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
         const SizedBox(
           height: 24,
-        ),
+        ),*/
       ],
     );
   }
