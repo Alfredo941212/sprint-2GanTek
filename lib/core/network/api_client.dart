@@ -119,6 +119,59 @@ class ApiClient {
         .timeout(ApiConfig.timeout);
   }
 
+  // Envía formularios con una fotografía opcional.
+  // Permite utilizar POST o simular PUT mediante _method.
+  Future<http.Response> sendMultipart(
+    String endpoint, {
+    String? token,
+    required Map<String, dynamic> fields,
+    String? imagePath,
+    String method = 'POST',
+  }) async {
+    final Uri uri = Uri.parse(
+      '${ApiConfig.baseUrl}$endpoint',
+    );
+
+    final String? resolvedToken =
+        token ?? await SessionManager.instance.getStoredApiToken();
+
+    final request = http.MultipartRequest('POST', uri);
+
+    request.headers['Accept'] = 'application/json';
+
+    if (resolvedToken != null && resolvedToken.isNotEmpty) {
+      request.headers['Authorization'] = 'Bearer $resolvedToken';
+    }
+
+    // Laravel interpreta _method=PUT como una actualización.
+    if (method.toUpperCase() == 'PUT') {
+      request.fields['_method'] = 'PUT';
+    }
+
+    for (final entry in fields.entries) {
+      final value = entry.value;
+
+      // Los valores nulos se omiten.
+      // El backend debe permitir esos campos opcionales.
+      if (value == null) continue;
+
+      request.fields[entry.key] = value.toString();
+    }
+
+    if (imagePath != null && imagePath.isNotEmpty) {
+      request.files.add(
+        await http.MultipartFile.fromPath(
+          'foto',
+          imagePath,
+        ),
+      );
+    }
+
+    final streamedResponse = await request.send().timeout(ApiConfig.timeout);
+
+    return http.Response.fromStream(streamedResponse);
+  }
+
   Map<String, String> _headers(
     String? token,
   ) {

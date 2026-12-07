@@ -997,62 +997,76 @@ class _CattleDetailImage extends StatelessWidget {
 
   final String? imagePath;
 
+  bool _isRemotePath(String path) {
+    final Uri? uri = Uri.tryParse(path);
+    if (uri == null) {
+      return false;
+    }
+
+    return uri.hasScheme && (uri.scheme == 'http' || uri.scheme == 'https');
+  }
+
+  Widget _buildPlaceholder() {
+    return Container(
+      width: 130,
+      height: 110,
+      decoration: BoxDecoration(
+        color: AppColors.primaryLight,
+        borderRadius: BorderRadius.circular(
+          16,
+        ),
+      ),
+      alignment: Alignment.center,
+      child: const FaIcon(
+        FontAwesomeIcons.cow,
+        size: 55,
+      ),
+    );
+  }
+
   @override
   Widget build(
     BuildContext context,
   ) {
-    final String? path = imagePath;
+    final String? path = imagePath?.trim();
 
-    if (path == null || path.trim().isEmpty) {
-      return Container(
-        width: 130,
-        height: 110,
-        decoration: BoxDecoration(
-          color: AppColors.primaryLight,
-          borderRadius: BorderRadius.circular(
-            16,
-          ),
-        ),
-        alignment: Alignment.center,
-        child: const FaIcon(
-          FontAwesomeIcons.cow,
-          size: 55,
-          color: Color(
-            0xFF0F5132,
-          ),
-        ),
-      );
+    if (path == null || path.isEmpty) {
+      return _buildPlaceholder();
     }
+
+    final Widget imageWidget = _isRemotePath(path)
+        ? Image.network(
+            path,
+            width: 130,
+            height: 110,
+            fit: BoxFit.cover,
+            errorBuilder: (
+              BuildContext context,
+              Object error,
+              StackTrace? stackTrace,
+            ) {
+              return _buildPlaceholder();
+            },
+          )
+        : Image.file(
+            File(path),
+            width: 130,
+            height: 110,
+            fit: BoxFit.cover,
+            errorBuilder: (
+              BuildContext context,
+              Object error,
+              StackTrace? stackTrace,
+            ) {
+              return _buildPlaceholder();
+            },
+          );
 
     return ClipRRect(
       borderRadius: BorderRadius.circular(
         16,
       ),
-      child: Image.file(
-        File(path),
-        width: 130,
-        height: 110,
-        fit: BoxFit.cover,
-        errorBuilder: (
-          BuildContext context,
-          Object error,
-          StackTrace? stackTrace,
-        ) {
-          return Container(
-            width: 130,
-            height: 110,
-            alignment: Alignment.center,
-            color: AppColors.primaryLight,
-            child: const FaIcon(
-              FontAwesomeIcons.cow,
-              size: 50,
-              color: Color(
-                0xFF0F5132,
-              ),
-            ),
-          );
-        },
-      ),
+      child: imageWidget,
     );
   }
 }

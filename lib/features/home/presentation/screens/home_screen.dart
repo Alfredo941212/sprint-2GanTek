@@ -1,15 +1,17 @@
+import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:font_awesome_flutter/font_awesome_flutter.dart';
 
+import '../../../../core/network/api_client.dart';
 import '../../../../core/session/session_manager.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/summary_card.dart';
-
+import '../../../subscription/presentation/screens/subscription_screen.dart';
 import '../../../auth/presentation/screens/login_screen.dart';
 import '../../../cattle/presentation/screens/cattle_list_screen.dart';
 import '../../../cattle/presentation/screens/register_cattle_screen.dart';
 import '../../../profile/presentation/screens/profile_screen.dart';
-import '../../../reports/presentation/screens/reports_screen.dart';
 import '../../../vaccines/presentation/screens/register_vaccine_screen.dart';
 import '../../../milk_production/presentation/screens/milking_groups_screen.dart';
 import '../../data/models/dashboard_summary.dart';
@@ -25,8 +27,6 @@ import '../../../milk_production/presentation/screens/production_alerts_screen.d
 import '../../../vaccines/presentation/screens/health_screen.dart';
 import '../../../vaccines/presentation/screens/vaccine_alerts_screen.dart';
 
-import '../../../ia/presentation/screens/ia_analysis_screen.dart';
-import '../../../agenda/presentation/screens/agenda_screen.dart';
 import '../../../ia/presentation/screens/ai_chat_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -47,11 +47,53 @@ class _HomeScreenState extends State<HomeScreen> {
 
   String? _errorMessage;
 
+  // null significa que el servidor aun no confirmó el plan.
+  bool? _hasPremiumAccess;
+  bool _isPlanLoading = false;
+  String? _planError;
+
   @override
   void initState() {
     super.initState();
 
     _loadDashboard();
+    _loadSubscriptionStatus();
+  }
+
+  Future<void> _loadSubscriptionStatus() async {
+    if (!mounted) return;
+    setState(() {
+      _isPlanLoading = true;
+      _planError = null;
+    });
+
+    try {
+      final response = await ApiClient.instance.get('/subscription');
+      if (!mounted) return;
+
+      if (response.statusCode != 200) {
+        throw Exception('HTTP ${response.statusCode}');
+      }
+
+      final data = jsonDecode(response.body);
+      if (data is! Map<String, dynamic> || data['has_access'] is! bool) {
+        throw const FormatException('Respuesta de suscripción inválida');
+      }
+
+      setState(() {
+        _hasPremiumAccess = data['has_access'] as bool;
+        _isPlanLoading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        // Nunca presentar Free si no pudimos verificar el plan.
+        _hasPremiumAccess = null;
+        _isPlanLoading = false;
+        _planError = 'No se pudo consultar el plan';
+      });
+      debugPrint('Error consultando suscripción: $error');
+    }
   }
 
   // =========================================================
@@ -651,6 +693,126 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  // Consultar el estado de nuevo al regresar de Mercado Pago.
+  Future<void> _openSubscription() async {
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute<void>(builder: (_) => const SubscriptionScreen()),
+    );
+    if (!mounted) return;
+    await _loadSubscriptionStatus();
+  }
+
+  Widget _buildPlanCard() {
+    final bool premium = _hasPremiumAccess == true;
+    final bool verifiedFree = _hasPremiumAccess == false;
+    final String title = premium
+        ? 'Plan Premium'
+        : verifiedFree
+            ? 'Plan Free'
+            : _isPlanLoading
+                ? 'Consultando plan...'
+                : 'Plan sin verificar';
+    final String subtitle = premium
+        ? 'Ganado, lotes y fincas sin límite'
+        : verifiedFree
+            ? '10 animales · 2 lotes · 1 finca'
+            : (_planError ?? 'Consulta el estado de tu suscripción');
+
+    return Material(
+      color: const Color(0xFFE8F7EC),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: _openSubscription,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          width: double.infinity,
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: const Color(0xFFCDEBD6)),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.workspace_premium,
+                  color: Color(0xFF148044), size: 28),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF103F2B),
+                        )),
+                    const SizedBox(height: 5),
+                    Text(subtitle,
+                        style: const TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF446353),
+                        )),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_right, color: Color(0xFF103F2B)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPremiumBanner() {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: const Color(0xFF06452F),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.workspace_premium, color: Color(0xFFFFD66B), size: 27),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Actualiza a Plan Premium',
+                  style: TextStyle(
+                    fontSize: 19,
+                    color: Colors.white,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          const Text(
+            'Registra ganado, lotes y fincas sin límites.',
+            style: TextStyle(color: Colors.white, fontSize: 14),
+          ),
+          const SizedBox(height: 14),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton.icon(
+              onPressed: _openSubscription,
+              icon: const Icon(Icons.chevron_right, size: 19),
+              label: const Text('Ver Premium'),
+              style: FilledButton.styleFrom(
+                backgroundColor: const Color(0xFFFFD66B),
+                foregroundColor: const Color(0xFF06452F),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // =========================================================
   // BUILD
   // =========================================================
@@ -663,6 +825,29 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('GANTEK'),
         actions: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 2),
+            child: OutlinedButton.icon(
+              onPressed: _openSubscription,
+              icon: const Icon(Icons.workspace_premium, size: 16),
+              label: Text(
+                _hasPremiumAccess == true
+                    ? 'Premium'
+                    : _hasPremiumAccess == false
+                        ? 'Free'
+                        : 'Plan',
+                style:
+                    const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFFFFD66B),
+                side: const BorderSide(color: Color(0xFFFFD66B)),
+                padding: const EdgeInsets.symmetric(horizontal: 7),
+                minimumSize: const Size(0, 34),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ),
+          ),
           IconButton(
             tooltip: 'Notificaciones',
             onPressed: () {},
@@ -680,7 +865,12 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: _loadDashboard,
+        onRefresh: () async {
+          await Future.wait<void>([
+            _loadDashboard(),
+            _loadSubscriptionStatus(),
+          ]);
+        },
         child: _buildBody(),
       ),
       floatingActionButtonLocation: FloatingActionButtonLocation.startFloat,
@@ -792,6 +982,10 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(
           height: 18,
         ),
+
+        _buildPlanCard(),
+
+        const SizedBox(height: 18),
 
         // =====================================================
         // TARJETAS
@@ -967,6 +1161,10 @@ class _HomeScreenState extends State<HomeScreen> {
         const SizedBox(
           height: 26,
         ),
+
+        if (_hasPremiumAccess == false) _buildPremiumBanner(),
+
+        const SizedBox(height: 26),
 
         // =====================================================
         // ADMINISTRACIÓN

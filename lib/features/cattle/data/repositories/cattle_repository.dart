@@ -262,10 +262,18 @@ class CattleRepository {
           : cattle.observations.trim(),
     };
 
-    final response = await ApiClient.instance.post(
-      '/ganado',
-      body: body,
-    );
+    final String? imagePath = cattle.imagePath;
+
+    final response = imagePath != null && imagePath.isNotEmpty
+        ? await ApiClient.instance.sendMultipart(
+            '/ganado',
+            fields: body,
+            imagePath: imagePath,
+          )
+        : await ApiClient.instance.post(
+            '/ganado',
+            body: body,
+          );
 
     if (response.statusCode == 201) {
       final dynamic decoded = jsonDecode(
@@ -519,10 +527,24 @@ class CattleRepository {
     };
 
     // 6. La URL también utiliza el ID DEL SERVIDOR.
-    final response = await ApiClient.instance.put(
-      '/ganado/$serverId',
-      body: body,
-    );
+    final String? imagePath = cattle.imagePath;
+
+    final bool hasNewLocalImage = imagePath != null &&
+        imagePath.isNotEmpty &&
+        !imagePath.startsWith('http://') &&
+        !imagePath.startsWith('https://');
+
+    final response = hasNewLocalImage
+        ? await ApiClient.instance.sendMultipart(
+            '/ganado/$serverId',
+            fields: body,
+            imagePath: imagePath,
+            method: 'PUT',
+          )
+        : await ApiClient.instance.put(
+            '/ganado/$serverId',
+            body: body,
+          );
 
     if (response.statusCode == 200) {
       return 1;

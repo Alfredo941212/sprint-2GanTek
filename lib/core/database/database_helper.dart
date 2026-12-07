@@ -243,7 +243,7 @@ class DatabaseHelper {
         name TEXT NOT NULL DEFAULT '',
 
         sex TEXT NOT NULL DEFAULT 'Hembra'
-          CHECK (sex IN ('Hembra', 'Macho')),
+          CHECK (sex IN ('Hembra')),
 
         breed TEXT NOT NULL DEFAULT '',
 

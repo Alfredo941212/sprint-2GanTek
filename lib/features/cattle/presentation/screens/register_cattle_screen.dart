@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'scan_cattle_tag_screen.dart';
 import 'package:flutter/material.dart';
@@ -6,6 +7,7 @@ import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
+import '../../../../core/network/api_client.dart';
 import '../../../../core/session/session_manager.dart';
 import '../../../../core/widgets/app_text_field.dart';
 import '../../data/models/cattle.dart';
@@ -84,13 +86,16 @@ class _RegisterCattleScreenState extends State<RegisterCattleScreen> {
 
   bool _isPickingImage = false;
 
+  List<String> _breeds = [];
+  bool _isLoadingBreeds = true;
+  String? _breedLoadError;
+
   // =========================================================
   // OPCIONES
   // =========================================================
 
   static const List<String> _sexOptions = [
     'Hembra',
-    'Macho',
   ];
 
   static const List<String> _productiveStatusOptions = [
@@ -155,6 +160,7 @@ class _RegisterCattleScreenState extends State<RegisterCattleScreen> {
     _updateBirthDateText();
 
     _loadLots();
+    _loadBreeds();
   }
 
   // =========================================================
@@ -190,6 +196,159 @@ class _RegisterCattleScreenState extends State<RegisterCattleScreen> {
       );
     }
   }
+  // =========================================================
+  // CATALOGO DE RAZAS - API PUBLICA DE LARAVEL
+  // =========================================================
+
+  Future<void> _loadBreeds() async {
+    if (mounted) {
+      setState(() {
+        _isLoadingBreeds = true;
+        _breedLoadError = null;
+      });
+    }
+
+    try {
+      final response = await ApiClient.instance.get('/razas');
+      if (response.statusCode != 200) {
+        throw Exception('HTTP ${response.statusCode}');
+      }
+
+      final dynamic json = jsonDecode(utf8.decode(response.bodyBytes));
+      final List<String> names = _extractBreeds(json);
+      if (names.isEmpty) {
+        throw const FormatException('El catálogo llegó sin razas');
+      }
+      names.sort((a, b) => a.toLowerCase().compareTo(b.toLowerCase()));
+
+      if (!mounted) return;
+      setState(() {
+        _breeds = names;
+        _isLoadingBreeds = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingBreeds = false;
+        _breedLoadError = 'No se pudo cargar el catalogo de razas.';
+      });
+      debugPrint('Error cargando catalogo de razas: $error');
+    }
+  }
+
+  List<String> _extractBreeds(dynamic json) {
+    // /api/razas devuelve {success, data: [{categoria, razas: [...]}]}.
+    // También se admiten listas planas para mantener compatibilidad.
+    final dynamic data = json is Map ? (json['data'] ?? json['razas']) : json;
+    if (data is! List) {
+      throw const FormatException(
+          'Formato del catálogo de razas no reconocido');
+    }
+
+    final Set<String> names = {};
+    for (final item in data) {
+      if (item is String) {
+        if (item.trim().isNotEmpty) names.add(item.trim());
+      } else if (item is Map) {
+        final dynamic grouped = item['razas'];
+        if (grouped is List) {
+          for (final breed in grouped) {
+            if (breed is String && breed.trim().isNotEmpty) {
+              names.add(breed.trim());
+            }
+          }
+        } else {
+          final dynamic name = item['nombre'] ?? item['name'] ?? item['raza'];
+          if (name is String && name.trim().isNotEmpty) {
+            names.add(name.trim());
+          }
+        }
+      }
+    }
+    return names.toList();
+  }
+
+  Future<void> _selectBreed() async {
+    if (_isLoadingBreeds) return;
+    if (_breedLoadError != null || _breeds.isEmpty) {
+      await _loadBreeds();
+      if (_breedLoadError != null || !mounted) return;
+    }
+    if (!mounted) return;
+
+    String query = '';
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => StatefulBuilder(
+        builder: (sheetContext, updateSheet) {
+          final filtered = _breeds
+              .where(
+                (breed) => breed.toLowerCase().contains(query),
+              )
+              .toList();
+          return SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                18,
+                8,
+                18,
+                MediaQuery.viewInsetsOf(sheetContext).bottom + 18,
+              ),
+              child: SizedBox(
+                height: MediaQuery.sizeOf(sheetContext).height * 0.58,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text('Seleccionar raza',
+                        style: TextStyle(
+                            fontSize: 20, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 12),
+                    TextField(
+                      autofocus: true,
+                      decoration: const InputDecoration(
+                        labelText: 'Buscar en el catálogo',
+                        prefixIcon: Icon(Icons.search),
+                        border: OutlineInputBorder(),
+                      ),
+                      onChanged: (value) => updateSheet(() {
+                        query = value.trim().toLowerCase();
+                      }),
+                    ),
+                    const SizedBox(height: 8),
+                    Expanded(
+                      child: ListView(
+                        children: [
+                          ListTile(
+                            title: const Text('Sin especificar'),
+                            onTap: () => Navigator.pop(sheetContext, ''),
+                          ),
+                          if (filtered.isEmpty)
+                            const Padding(
+                              padding: EdgeInsets.all(16),
+                              child: Text('No se encontraron razas.'),
+                            ),
+                          for (final breed in filtered)
+                            ListTile(
+                              title: Text(breed),
+                              onTap: () => Navigator.pop(sheetContext, breed),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+    if (!mounted || selected == null) return;
+    setState(() => _breedController.text = selected);
+  }
+
   // =========================================================
   // FECHA DE INGRESO
   // =========================================================
@@ -679,26 +838,43 @@ class _RegisterCattleScreenState extends State<RegisterCattleScreen> {
                 borderRadius: BorderRadius.circular(
                   16,
                 ),
-                child: Image.file(
-                  File(_imagePath!),
-                  height: 210,
-                  width: double.infinity,
-                  fit: BoxFit.cover,
-                  errorBuilder: (
-                    BuildContext context,
-                    Object error,
-                    StackTrace? stackTrace,
-                  ) {
-                    return Container(
-                      height: 210,
-                      alignment: Alignment.center,
-                      child: const Icon(
-                        Icons.broken_image_outlined,
-                        size: 56,
+                child: (_imagePath!.startsWith('http://') ||
+                        _imagePath!.startsWith('https://'))
+                    ? Image.network(
+                        _imagePath!,
+                        height: 210,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) {
+                          return const SizedBox(
+                            height: 210,
+                            child: Center(
+                              child:
+                                  Icon(Icons.broken_image_outlined, size: 56),
+                            ),
+                          );
+                        },
+                      )
+                    : Image.file(
+                        File(_imagePath!),
+                        height: 210,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (
+                          BuildContext context,
+                          Object error,
+                          StackTrace? stackTrace,
+                        ) {
+                          return Container(
+                            height: 210,
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              Icons.broken_image_outlined,
+                              size: 56,
+                            ),
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
               ),
               const SizedBox(
                 height: 18,
@@ -757,10 +933,35 @@ class _RegisterCattleScreenState extends State<RegisterCattleScreen> {
               height: 14,
             ),
 
-            AppTextField(
-              label: 'Raza (opcional)',
+            TextFormField(
               controller: _breedController,
-              icon: Icons.category_outlined,
+              readOnly: true,
+              onTap: _isLoadingBreeds ? null : _selectBreed,
+              decoration: InputDecoration(
+                labelText: 'Raza (opcional)',
+                hintText: _isLoadingBreeds
+                    ? 'Cargando razas...'
+                    : 'Seleccionar del catalogo',
+                prefixIcon: const Icon(Icons.category_outlined),
+                suffixIcon: _isLoadingBreeds
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: Center(
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      )
+                    : IconButton(
+                        tooltip: 'Ver razas',
+                        onPressed: _selectBreed,
+                        icon: const Icon(Icons.arrow_drop_down),
+                      ),
+                helperText: _breedLoadError ??
+                    (_breeds.isEmpty && !_isLoadingBreeds
+                        ? 'Catalogo sin resultados. Toca para intentar de nuevo.'
+                        : 'Busca y selecciona una raza'),
+                border: const OutlineInputBorder(),
+              ),
             ),
 
             const SizedBox(

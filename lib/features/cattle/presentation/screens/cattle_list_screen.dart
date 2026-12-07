@@ -778,29 +778,46 @@ class _CattleImage extends StatelessWidget {
       borderRadius: BorderRadius.circular(
         10,
       ),
-      child: Image.file(
-        File(currentPath),
-        width: 82,
-        height: 72,
-        fit: BoxFit.cover,
-        errorBuilder: (
-          BuildContext context,
-          Object error,
-          StackTrace? stackTrace,
-        ) {
-          return Container(
-            width: 82,
-            height: 72,
-            alignment: Alignment.center,
-            color: AppColors.primaryLight,
-            child: const FaIcon(
-              FontAwesomeIcons.cow,
-              size: 34,
-              color: Color(0xFF0F5132),
+      child: (currentPath.startsWith('http://') ||
+              currentPath.startsWith('https://'))
+          ? Image.network(
+              currentPath,
+              width: 82,
+              height: 72,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return const SizedBox(
+                  width: 82,
+                  height: 72,
+                  child: Center(
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      size: 30,
+                      color: Colors.grey,
+                    ),
+                  ),
+                );
+              },
+            )
+          : Image.file(
+              File(currentPath),
+              width: 82,
+              height: 72,
+              fit: BoxFit.cover,
+              errorBuilder: (context, error, stackTrace) {
+                return const SizedBox(
+                  width: 82,
+                  height: 72,
+                  child: Center(
+                    child: Icon(
+                      Icons.broken_image_outlined,
+                      size: 30,
+                      color: Colors.grey,
+                    ),
+                  ),
+                );
+              },
             ),
-          );
-        },
-      ),
     );
   }
 }

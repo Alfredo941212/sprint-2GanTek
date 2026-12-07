@@ -158,7 +158,7 @@ class Cattle {
       minimumDailyProduction: _toDouble(map['produccion_minima_diaria']) ?? 4.0,
       status: map['estado']?.toString() ?? 'Activo',
       observations: map['observaciones']?.toString() ?? '',
-      imagePath: null,
+      imagePath: map['foto_url']?.toString(),
       syncStatus: 'synced',
       updatedAt: _parseDateTime(
         map['updated_at'],
