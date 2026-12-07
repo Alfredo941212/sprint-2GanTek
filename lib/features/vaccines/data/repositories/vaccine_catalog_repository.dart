@@ -3,6 +3,7 @@ import 'package:sqflite/sqflite.dart';
 import '../../../../core/database/database_helper.dart';
 import '../../../../core/network/api_client.dart';
 import '../models/vaccine.dart';
+import 'package:flutter/foundation.dart';
 
 class VaccineCatalogRepository {
   VaccineCatalogRepository({
@@ -92,8 +93,10 @@ class VaccineCatalogRepository {
       await _saveApiVaccinesLocally(
         apiVaccines,
       );
-    } catch (_) {
-      // Si Laravel no está disponible, usamos SQLite.
+    } catch (error, stackTrace) {
+      debugPrint('=== ERROR SINCRONIZANDO VACUNAS ===');
+      debugPrint('Error: $error');
+      debugPrintStack(stackTrace: stackTrace);
     }
 
     final List<Map<String, dynamic>> rows = await db.query(
@@ -232,6 +235,26 @@ class VaccineCatalogRepository {
     return (localRows.first['id'] as num).toInt();
   }
 
+  Future<int> _getVaccineServerId(int localId) async {
+    final Database db = await _databaseHelper.database;
+
+    final List<Map<String, dynamic>> rows = await db.query(
+      DatabaseHelper.vaccineCatalogTable,
+      columns: ['server_id'],
+      where: 'id = ?',
+      whereArgs: [localId],
+      limit: 1,
+    );
+
+    if (rows.isEmpty || rows.first['server_id'] == null) {
+      throw StateError(
+        'La vacuna no está sincronizada con el servidor.',
+      );
+    }
+
+    return (rows.first['server_id'] as num).toInt();
+  }
+
   Future<int> updateVaccine(Vaccine vaccine) async {
     if (vaccine.id == null) {
       throw ArgumentError(
@@ -239,8 +262,12 @@ class VaccineCatalogRepository {
       );
     }
 
+    final int serverId = await _getVaccineServerId(
+      vaccine.id!,
+    );
+
     final response = await _apiClient.put(
-      '/vacunas/${vaccine.id}',
+      '/vacunas/$serverId',
       body: vaccine.toApi(),
     );
 
@@ -280,12 +307,27 @@ class VaccineCatalogRepository {
       );
     }
 
+    final Database db = await _databaseHelper.database;
+
+    final Map<String, dynamic> localData = vaccine.toMap()
+      ..remove('id')
+      ..remove('server_id');
+
+    await db.update(
+      DatabaseHelper.vaccineCatalogTable,
+      localData,
+      where: 'id = ?',
+      whereArgs: [vaccine.id],
+    );
+
     return 1;
   }
 
   Future<int> deactivateVaccine(int id) async {
+    final int serverId = await _getVaccineServerId(id);
+
     final response = await _apiClient.delete(
-      '/vacunas/$id',
+      '/vacunas/$serverId',
     );
 
     if (response.statusCode == 401) {
@@ -314,6 +356,15 @@ class VaccineCatalogRepository {
         ),
       );
     }
+
+    final Database db = await _databaseHelper.database;
+
+    await db.update(
+      DatabaseHelper.vaccineCatalogTable,
+      {'status': 'Inactivo'},
+      where: 'id = ?',
+      whereArgs: [id],
+    );
 
     return 1;
   }

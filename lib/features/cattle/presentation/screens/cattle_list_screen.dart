@@ -47,9 +47,11 @@ class _CattleListScreenState extends State<CattleListScreen> {
   }
 
   Future<List<Cattle>> _loadCattleWithLots() async {
-    final List<Cattle> cattle = await _repository.getActiveCattle();
-
+    // Primero actualizar los lotes desde Laravel.
     final List<Lot> lots = await _lotRepository.getAllLots();
+
+    // Después consultar el ganado.
+    final List<Cattle> cattle = await _repository.getActiveCattle();
 
     final Map<int, String> lotNames = {};
 

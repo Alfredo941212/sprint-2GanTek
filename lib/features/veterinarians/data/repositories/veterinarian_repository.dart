@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
-
+import 'package:flutter/foundation.dart';
 import '../../../../core/database/database_helper.dart';
 import '../../../../core/network/api_client.dart';
 import '../models/veterinarian.dart';
@@ -39,10 +39,16 @@ class VeterinarianRepository {
       );
 
       final Map<String, dynamic> data = veterinarian.toMap();
+
       data.remove('id');
-      // SQLite no permite NULL en observations.
+
+// Normalizar campos opcionales para SQLite.
+      data['phone'] ??= '';
+      data['email'] ??= '';
+      data['specialty'] ??= '';
       data['observations'] ??= '';
-      // SQLite exige created_at.
+
+// Fecha obligatoria.
       data['created_at'] ??= DateTime.now().toIso8601String();
 
       if (localId == null) {
@@ -235,8 +241,12 @@ class VeterinarianRepository {
       await _saveApiVeterinariansLocally(
         apiVeterinarians,
       );
-    } catch (_) {
-      // Si Laravel no está disponible, usamos la copia local.
+    } catch (error, stackTrace) {
+      // Diagnóstico: mostrar el error real de sincronización.
+      debugPrint('ERROR SINCRONIZANDO VETERINARIOS: $error');
+      debugPrintStack(stackTrace: stackTrace);
+
+      // Conservamos el funcionamiento offline.
     }
 
     final List<Map<String, dynamic>> rows = await db.query(

@@ -17,7 +17,7 @@ class DatabaseHelper {
 
   // Versión 8:
   // Inicio de migración de GanTek hacia producción lechera.
-  static const int databaseVersion = 15;
+  static const int databaseVersion = 16;
 
   // =========================================================
   // TABLAS
@@ -402,7 +402,9 @@ class DatabaseHelper {
         status TEXT NOT NULL DEFAULT 'Activo'
           CHECK (status IN ('Activo', 'Inactivo')),
 
-        created_at TEXT NOT NULL
+        created_at TEXT NOT NULL,
+
+        manufacturer TEXT NOT NULL DEFAULT ''
       )
     ''');
   }
@@ -826,6 +828,15 @@ class DatabaseHelper {
             database: transaction,
             table: usersTable,
             column: 'avatar',
+            definition: "TEXT NOT NULL DEFAULT ''",
+          );
+        }
+
+        if (oldVersion < 16) {
+          await _addColumnIfMissing(
+            database: transaction,
+            table: vaccineCatalogTable,
+            column: 'manufacturer',
             definition: "TEXT NOT NULL DEFAULT ''",
           );
         }

@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "73932782693-dpaegta7t80trphc04kgg62fdfstljls.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.ejemplo.gantek",
+            "certificate_hash": "f82797b102a17952d71224b9edd1a78240b3f1f9"
+          }
+        },
+        {
           "client_id": "73932782693-tjcmnouhj6nc9r401pqg07re58bbcgb8.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
@@ -53,7 +61,7 @@
       "client_info": {
         "mobilesdk_app_id": "1:73932782693:android:d6c7e27f496d53153d1a8c",
         "android_client_info": {
-          "package_name": "com.ejemplo.gantek"
+          "package_name": "com.gantek.app"
         }
       },
       "oauth_client": [
