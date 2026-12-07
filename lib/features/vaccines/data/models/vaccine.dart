@@ -50,7 +50,7 @@ class Vaccine {
       id: (map['id'] as num?)?.toInt(),
       serverId: (map['server_id'] as num?)?.toInt(),
       name: map['name']?.toString() ?? '',
-      manufacturer: null,
+      manufacturer: _nullableString(map['manufacturer']),
       description: _nullableString(map['description']),
       recommendedDose: _nullableString(map['recommended_dose']),
       intervalDays: (map['frequency_days'] as num?)?.toInt(),
@@ -68,6 +68,7 @@ class Vaccine {
       'recommended_dose': _cleanNullable(recommendedDose) ?? '',
       'frequency_days': intervalDays,
       'status': status,
+      'manufacturer': _cleanNullable(manufacturer) ?? '',
       'created_at':
           createdAt?.toIso8601String() ?? DateTime.now().toIso8601String(),
     };

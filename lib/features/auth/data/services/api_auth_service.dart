@@ -34,18 +34,8 @@ class ApiAuthService {
         );
       }
 
+      // Guardar el token sin imprimir información sensible.
       await SessionManager.instance.setApiToken(token);
-
-      final String? storedToken =
-          await SessionManager.instance.getStoredApiToken();
-
-      print('=== TOKEN API GUARDADO ===');
-      print('Recibido: ${token.isNotEmpty}');
-      print('Longitud recibido: ${token.length}');
-      print('Guardado: ${storedToken != null && storedToken.isNotEmpty}');
-      print('Longitud guardado: ${storedToken?.length ?? 0}');
-      print('¿Coinciden?: ${storedToken == token}');
-      print('=========================');
 
       return data;
     }

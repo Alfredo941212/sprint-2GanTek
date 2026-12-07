@@ -280,7 +280,7 @@ class _LoginScreenState extends State<LoginScreen> {
       }
     }
   }
-
+/*
   Future<void> _loginWithFacebook() async {
     if (_isLoading) {
       return;
@@ -332,7 +332,7 @@ class _LoginScreenState extends State<LoginScreen> {
         });
       }
     }
-  }
+  }*/
 
   void _showMessage(String message) {
     if (!mounted) {
@@ -534,7 +534,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 12),
 
 // Facebook
-                    SizedBox(
+                    /*                 SizedBox(
                       width: double.infinity,
                       height: 50,
                       child: OutlinedButton.icon(
@@ -552,7 +552,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
                     ),
-
+*/
                     const SizedBox(height: 18),
 
                     Row(

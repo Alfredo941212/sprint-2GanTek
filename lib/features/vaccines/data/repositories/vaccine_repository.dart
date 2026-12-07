@@ -192,7 +192,21 @@ class VaccineRepository {
     final Map<String, dynamic> json =
         jsonDecode(response.body) as Map<String, dynamic>;
 
-    final List<dynamic> data = json['data'] as List<dynamic>? ?? <dynamic>[];
+    final dynamic responseData = json['data'];
+
+    if (responseData is! List) {
+      throw const FormatException(
+        'La API no devolvió una lista válida de vacunaciones.',
+      );
+    }
+
+    final List<dynamic> data = responseData;
+
+    print('=== DIAGNÓSTICO VACUNACIONES ===');
+    print('HTTP: ${response.statusCode}');
+    print('Registros recibidos: ${data.length}');
+    print('Tiene paginación: ${json.containsKey('meta')}');
+    print('================================');
 
     return data
         .whereType<Map<String, dynamic>>()

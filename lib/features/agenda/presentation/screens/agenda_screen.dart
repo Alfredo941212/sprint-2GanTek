@@ -258,25 +258,22 @@ class _AgendaScreenState extends State<AgendaScreen> {
   }
 
   Future<void> _loadTasks() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+
     try {
-      setState(() {
-        _isLoading = true;
-        _error = null;
-      });
+      // Primero sincronizamos los lotes.
+      final List<Lot> lots = await _lotRepository.getAllLots();
 
-      final result = await _repository.getTasks();
+      // Después sincronizamos el ganado.
+      final List<Cattle> cattle = await _cattleRepository.getAllCattle();
 
-      final results = await Future.wait([
-        _repository.getTasks(),
-        _cattleRepository.getAllCattle(),
-        _lotRepository.getAllLots(),
-      ]);
-
-      final List<TaskModel> tasks = results[0] as List<TaskModel>;
-
-      final List<Cattle> cattle = results[1] as List<Cattle>;
-
-      final List<Lot> lots = results[2] as List<Lot>;
+      // Finalmente obtenemos las tareas una sola vez.
+      final List<TaskModel> tasks = await _repository.getTasks();
 
       if (!mounted) return;
 
@@ -286,15 +283,11 @@ class _AgendaScreenState extends State<AgendaScreen> {
         _lots = lots;
         _isLoading = false;
       });
-      setState(() {
-        _tasks = result;
-        _isLoading = false;
-      });
-    } catch (e) {
+    } catch (error) {
       if (!mounted) return;
 
       setState(() {
-        _error = e.toString();
+        _error = error.toString();
         _isLoading = false;
       });
     }

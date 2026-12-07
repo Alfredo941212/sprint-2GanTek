@@ -14,7 +14,7 @@ import '../../../vaccines/presentation/screens/register_vaccine_screen.dart';
 import '../../../milk_production/presentation/screens/milking_groups_screen.dart';
 import '../../data/models/dashboard_summary.dart';
 import '../../data/repositories/dashboard_repository.dart';
-
+import '../../../milk_production/presentation/screens/production_analysis_screen.dart';
 import '../../../lots/presentation/screens/lot_list_screen.dart';
 
 import '../../../milk_production/presentation/screens/milking_list_screen.dart';
@@ -1032,7 +1032,23 @@ class _HomeScreenState extends State<HomeScreen> {
             );
           },
         ),
+        _ModuleTile(
+          icon: const Icon(
+            Icons.analytics_outlined,
+          ),
+          title: 'Análisis de producción',
+          subtitle: 'Consulta metas, ingresos y rendimiento',
+          onTap: () {
+            _open(
+              context,
+              const ProductionAnalysisScreen(),
+            );
+          },
+        ),
 
+        const SizedBox(
+          height: 10,
+        ),
         const SizedBox(
           height: 10,
         ),

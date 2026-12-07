@@ -21,27 +21,12 @@ class ApiClient {
     final String? resolvedToken =
         token ?? await SessionManager.instance.getStoredApiToken();
 
-    print('=== API GET ===');
-    print('Endpoint: $endpoint');
-    print(
-      'Tiene token: ${resolvedToken != null && resolvedToken.isNotEmpty}',
-    );
-    print(
-      'Longitud token: ${resolvedToken?.length ?? 0}',
-    );
-    print('===============');
-
     final http.Response response = await http
         .get(
           uri,
           headers: _headers(resolvedToken),
         )
         .timeout(ApiConfig.timeout);
-
-    print('=== API RESPONSE ===');
-    print('Endpoint: $endpoint');
-    print('Status: ${response.statusCode}');
-    print('====================');
 
     return response;
   }

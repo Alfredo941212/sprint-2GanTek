@@ -248,23 +248,10 @@ class AuthRepository {
     final String normalizedEmail = email.trim().toLowerCase();
 
     try {
-      print('==============================');
-      print('SOLICITANDO RECUPERACIÓN');
-      print('Correo: $normalizedEmail');
-
       await FirebaseAuth.instance.sendPasswordResetEmail(
         email: normalizedEmail,
       );
-
-      print('FIREBASE CONFIRMÓ LA SOLICITUD');
-      print('==============================');
     } on FirebaseAuthException catch (error) {
-      print('==============================');
-      print('ERROR FIREBASE');
-      print('Código: ${error.code}');
-      print('Mensaje: ${error.message}');
-      print('==============================');
-
       throw Exception(
         _firebaseAuthMessage(error),
       );
@@ -353,12 +340,6 @@ class AuthRepository {
         );
       }
 
-      print('==============================');
-      print('GOOGLE + FIREBASE OK');
-      print('Correo: ${firebaseUser.email}');
-      print('Enviando Firebase ID Token a Laravel...');
-      print('==============================');
-
       // ============================================================
       // 4. ENVIAR EL FIREBASE ID TOKEN A LARAVEL
       // ============================================================
@@ -369,12 +350,6 @@ class AuthRepository {
           'id_token': firebaseIdToken,
         },
       );
-
-      print('==============================');
-      print('RESPUESTA LARAVEL GOOGLE');
-      print('Status: ${response.statusCode}');
-      print('Body: ${response.body}');
-      print('==============================');
 
       final dynamic decodedBody = jsonDecode(response.body);
 
@@ -453,14 +428,6 @@ class AuthRepository {
       await SessionManager.instance.setApiToken(
         sanctumToken,
       );
-
-      print('==============================');
-      print('SESIÓN GOOGLE COMPLETADA');
-      print('Usuario local ID: ${localUser.id}');
-      print(
-        'Token Sanctum guardado: ${sanctumToken.isNotEmpty}',
-      );
-      print('==============================');
 
       return localUser;
     } on GoogleSignInException catch (error) {
@@ -544,12 +511,6 @@ class AuthRepository {
         );
       }
 
-      print('==============================');
-      print('FACEBOOK + FIREBASE OK');
-      print('Correo: ${firebaseUser.email}');
-      print('Enviando Firebase ID Token a Laravel...');
-      print('==============================');
-
       // ============================================================
       // 4. ENVIAR TOKEN DE FIREBASE A LARAVEL
       // ============================================================
@@ -560,12 +521,6 @@ class AuthRepository {
           'id_token': firebaseIdToken,
         },
       );
-
-      print('==============================');
-      print('RESPUESTA LARAVEL FACEBOOK');
-      print('Status: ${response.statusCode}');
-      print('Body: ${response.body}');
-      print('==============================');
 
       final dynamic decodedBody = jsonDecode(
         response.body,
@@ -645,14 +600,6 @@ class AuthRepository {
       await SessionManager.instance.setApiToken(
         sanctumToken,
       );
-
-      print('==============================');
-      print('SESIÓN FACEBOOK COMPLETADA');
-      print('Usuario local ID: ${localUser.id}');
-      print(
-        'Token Sanctum guardado: ${sanctumToken.isNotEmpty}',
-      );
-      print('==============================');
 
       return localUser;
     } on FirebaseAuthException catch (error) {
